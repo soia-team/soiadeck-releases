@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_FILES = (
     "AGENTS.md",
     "README.md",
+    "README.en.md",
     "LICENSE",
     ".gitignore",
     "keys/README.md",
@@ -41,6 +42,11 @@ PRIVATE_KEY_MARKERS = (
     "BEGIN RSA PRIVATE KEY",
     "BEGIN OPENSSH PRIVATE KEY",
     "BEGIN ENCRYPTED PRIVATE KEY",
+)
+
+PRIVATE_RULE_MARKERS = (
+    "真源在规则仓",
+    "soia-private-ai-agent-rules",
 )
 
 LOCAL_PATH_RE = re.compile(
@@ -96,6 +102,9 @@ def main() -> int:
             for marker in PRIVATE_KEY_MARKERS:
                 if marker in text:
                     errors.append(f"private key header detected in {rel}: {marker}")
+            for marker in PRIVATE_RULE_MARKERS:
+                if marker in text:
+                    errors.append(f"private rules marker detected in {rel}: {marker}")
             if LOCAL_PATH_RE.search(text):
                 errors.append(f"local machine absolute path detected in {rel}")
             if PRIVATE_GOAL_RE.search(text):
