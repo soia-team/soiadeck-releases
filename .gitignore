@@ -1,0 +1,32 @@
+# Local OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Build, staging and verification scratch
+dist/
+out/
+tmp/
+.venv/
+__pycache__/
+*.pyc
+
+# Release binaries and signatures belong on GitHub Releases, NEVER in Git history
+*.dmg
+*.zip
+*.tar.gz
+*.tgz
+*.whl
+*.blockmap
+*.sig
+*.sha256
+
+# Private keys and secrets must NEVER enter this repository
+*.key
+*.key.pem
+*private*.pem
+*.p12
+*.p8
+.env
+.env.*
