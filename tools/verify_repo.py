@@ -45,7 +45,6 @@ PRIVATE_KEY_MARKERS = (
 )
 
 PRIVATE_RULE_MARKERS = (
-    "真源在规则仓",
     "soia-private-ai-agent-rules",
 )
 
