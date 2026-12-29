@@ -48,6 +48,11 @@ PRIVATE_RULE_MARKERS = (
     "soia-private-ai-agent-rules",
 )
 
+FORBIDDEN_CLOSED_SOURCE_RE = re.compile(
+    r"(?:^|/)(?:soiadeck-)?(?:account|relay)(?:[-_.]|$)",
+    re.IGNORECASE,
+)
+
 LOCAL_PATH_RE = re.compile(
     r"(?:/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\)"
 )
@@ -79,6 +84,18 @@ def main() -> int:
         p = ROOT / rel
         if not p.is_file() or p.is_symlink():
             errors.append(f"missing required regular file: {rel}")
+
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__")]
+        rel_dir = Path(dirpath).relative_to(ROOT).as_posix()
+        for d in dirnames:
+            rel_entry = d if rel_dir == "." else f"{rel_dir}/{d}"
+            if FORBIDDEN_CLOSED_SOURCE_RE.search(rel_entry):
+                errors.append(f"forbidden closed-source directory in public release repo: {rel_entry}")
+        for fname in filenames:
+            rel_entry = fname if rel_dir == "." else f"{rel_dir}/{fname}"
+            if FORBIDDEN_CLOSED_SOURCE_RE.search(rel_entry):
+                errors.append(f"forbidden closed-source artifact in public release repo: {rel_entry}")
 
     files = tracked_files()
     for path in files:
