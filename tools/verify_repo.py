@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -18,9 +21,14 @@ REQUIRED_FILES = (
     "LICENSE",
     ".gitignore",
     "keys/README.md",
+    "keys/stable-ed25519.pub.pem",
+    "keys/stable-backup-ed25519.pub.pem",
+    "keys/stable-public-keys.json",
     "tools/verify_repo.py",
     ".github/workflows/ci.yml",
 )
+
+ED25519_SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
 
 FORBIDDEN_EXTENSIONS = (
     ".dmg",
@@ -126,6 +134,8 @@ def main() -> int:
             if PRIVATE_GOAL_RE.search(text):
                 errors.append(f"internal private goal node ID detected in {rel}")
 
+    verify_stable_public_keys(errors)
+
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)
@@ -134,6 +144,60 @@ def main() -> int:
 
     print(f"VERIFY_REPO: OK ({len(files)} files checked)")
     return 0
+
+
+def _decode_ed25519_spki(pem_text: str) -> bytes | None:
+    lines = [ln.strip() for ln in pem_text.strip().splitlines() if ln.strip()]
+    if len(lines) < 3 or lines[0] != "-----BEGIN PUBLIC KEY-----" or lines[-1] != "-----END PUBLIC KEY-----":
+        return None
+    try:
+        der = base64.b64decode("".join(lines[1:-1]), validate=True)
+    except Exception:
+        return None
+    if len(der) != 44 or not der.startswith(ED25519_SPKI_PREFIX):
+        return None
+    return der
+
+
+def verify_stable_public_keys(errors: list[str]) -> None:
+    json_path = ROOT / "keys/stable-public-keys.json"
+    if not json_path.is_file():
+        return
+    try:
+        data = json.loads(json_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"invalid keys/stable-public-keys.json: {exc}")
+        return
+    if not isinstance(data, dict) or len(data) < 2:
+        errors.append("keys/stable-public-keys.json must register primary and backup Ed25519 keys")
+        return
+    roles: dict[str, str] = {}
+    for key_id, entry in data.items():
+        if not isinstance(entry, dict):
+            errors.append(f"invalid key entry for {key_id}")
+            continue
+        pem = entry.get("public_key_pem")
+        role = entry.get("role")
+        if not isinstance(pem, str):
+            errors.append(f"missing public_key_pem for {key_id}")
+            continue
+        der = _decode_ed25519_spki(pem)
+        if der is None:
+            errors.append(f"invalid Ed25519 SPKI PEM for {key_id}")
+            continue
+        fp = hashlib.sha256(der).hexdigest()[:12]
+        if not key_id.endswith(f"-{fp}"):
+            errors.append(f"key_id fingerprint mismatch for {key_id} (expected suffix -{fp})")
+        if isinstance(role, str):
+            roles[role] = pem.strip()
+    for role, fname in (("primary", "keys/stable-ed25519.pub.pem"), ("backup", "keys/stable-backup-ed25519.pub.pem")):
+        p = ROOT / fname
+        if not p.is_file():
+            continue
+        if role not in roles:
+            errors.append(f"keys/stable-public-keys.json missing role={role}")
+        elif p.read_text(encoding="utf-8").strip() != roles[role]:
+            errors.append(f"{fname} does not match keys/stable-public-keys.json role={role}")
 
 
 if __name__ == "__main__":

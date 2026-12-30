@@ -1,0 +1,10 @@
+{
+  "stable-b17f930def8e": {
+    "role": "primary",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAa37kjgHmP1Pl4iq149AVMa40PZBVBulflOh6bPU037g=\n-----END PUBLIC KEY-----\n"
+  },
+  "stable-backup-cf8e45397b63": {
+    "role": "backup",
+    "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAoQYyo+ItK5Y8fEkJh8JRP2bh1AENGqsmo2Jnfb8KSVs=\n-----END PUBLIC KEY-----\n"
+  }
+}

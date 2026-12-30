@@ -22,4 +22,9 @@ jobs:
       - name: Run repository hygiene gate
         run: python3 tools/verify_repo.py
       - name: Check whitespace errors
-        run: git diff --check origin/main...HEAD || true
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --check origin/main...HEAD
+          else
+            git diff --check HEAD~1..HEAD
+          fi
